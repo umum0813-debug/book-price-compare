@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>도서 최저가 비교 검색기</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Malgun Gothic', -apple-system, sans-serif;
+      background-color: #f5f6f8;
+      color: #222;
+      margin: 0;
+      padding: 24px 16px 60px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+    }
+    header p {
+      margin: 0;
+      color: #666;
+      font-size: 14px;
+    }
+    .controls {
+      background: #fff;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .controls input {
+      flex: 1;
+      min-width: 220px;
+      padding: 12px 14px;
+      font-size: 15px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+    }
+    .controls select {
+      padding: 12px;
+      font-size: 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #fff;
+    }
+    .controls button {
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: bold;
+      background: #fee500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .controls button:hover { background: #f5dc00; }
+
+    /* 최저가 요약 배너 */
+    #best-deal-banner {
+      display: none;
+      background: #eef6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 24px;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    #best-deal-banner img {
+      width: 70px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px;
+    }
+    .best-info { flex: 1; min-width: 200px; }
+    .badge {
+      display: inline-block;
+      background: #ef4444;
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .best-info h2 { margin: 0 0 6px; font-size: 17px; }
+    .best-info p { margin: 0; font-size: 14px; color: #374151; }
+    .best-buy-btn {
+      padding: 10px 18px;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    /* 도서 카드 목록 */
+    #book-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+    .book-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border: 2px solid transparent;
+    }
+    .book-card.lowest {
+      border-color: #ef4444;
+    }
+    .book-card img {
+      width: 110px;
+      height: 160px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin: 0 auto 12px;
+      background: #eee;
+    }
+    .book-card h3 {
+      font-size: 15px;
+      margin: 0 0 6px;
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .meta {
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 10px;
+    }
+    .price-box {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px solid #f0f0f0;
+    }
+    .origin-price {
+      font-size: 12px;
+      color: #9ca3af;
+      text-decoration: line-through;
+      margin-right: 6px;
+    }
+    .discount-rate {
+      font-size: 13px;
+      font-weight: bold;
+      color: #ef4444;
+      margin-right: 6px;
+    }
+    .sale-price {
+      font-size: 17px;
+      font-weight: bold;
+      color: #111;
+    }
+    .store-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .store-links a {
+      text-align: center;
+      font-size: 12px;
+      padding: 6px 4px;
+      border-radius: 6px;
+      text-decoration: none;
+      background: #f3f4f6;
+      color: #374151;
+      font-weight: 500;
+    }
+    .store-links a.primary {
+      grid-column: span 2;
+      background: #111827;
+      color: #fff;
+    }
+    .store-links a:hover { opacity: 0.85; }
+    .status-msg {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📚 도서 최저가 비교 검색기</h1>
+      <p>카카오 책 Open API 기반으로 판본별 가격을 비교하고 서점별 구매 페이지로 바로 이동합니다.</p>
+    </header>
+
+    <div class="controls">
+      <input type="text" id="search-input" placeholder="책 제목을 입력하세요 (예: 미움받을 용기, 자바스크립트)">
+      <select id="sort-select">
+        <option value="low">낮은 가격순</option>
+        <option value="high">높은 가격순</option>
+        <option value="discount">할인율 높은순</option>
+      </select>
+      <button id="search-btn">비교 검색</button>
+    </div>
+
+    <div id="best-deal-banner"></div>
+    <div id="book-list"></div>
+  </div>
+
+  <script>
+    const KAKAO_API_KEY = "097c8301a873be1bfbd4c358c0839830";
+    const searchInput = document.getElementById('search-input');
+    const searchBtn = document.getElementById('search-btn');
+    const sortSelect = document.getElementById('sort-select');
+    const bookList = document.getElementById('book-list');
+    const bestDealBanner = document.getElementById('best-deal-banner');
+
+    let currentBooks = [];
+
+    // 실제 판매가 계산 (sale_price가 0 이하인 경우 정가 price 사용)
+    function getEffectivePrice(book) {
+      return book.sale_price > 0 ? book.sale_price : book.price;
+    }
+
+    // 할인율 계산
+    function getDiscountRate(book) {
+      const effective = getEffectivePrice(book);
+      if (book.price > 0 && effective < book.price) {
+        return Math.round(((book.price - effective) / book.price) * 100);
+      }
+      return 0;
+    }
+
+    async function searchBooks(keyword) {
+      if (!keyword.trim()) {
+        alert('검색할 책 제목을 입력해 주세요!');
+        return;
+      }
+
+      bookList.innerHTML = '<div class="status-msg">도서 가격 정보를 불러오는 중...</div>';
+      bestDealBanner.style.display = 'none';
+
+      const params = new URLSearchParams({
+        target: 'title',
+        query: keyword,
+        size: 20
+      });
+
+      try {
+        const response = await fetch(`https://dapi.kakao.com/v3/search/book?${params}`, {
+          method: 'GET',
+          headers: { Authorization: `KakaoAK ${KAKAO_API_KEY}` }
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP 오류: ${response.status}`);
+        }
+
+        const data = await response.json();
+        // 가격이 0원(미정/절판)인 도서는 비교에서 제외
+        currentBooks = data.documents.filter(book => getEffectivePrice(book) > 0);
+        renderBooks();
+      } catch (error) {
+        console.error(error);
+        bookList.innerHTML = '<div class="status-msg">데이터를 불러오지 못했습니다. API 키나 네트워크를 확인해 주세요.</div>';
+      }
+    }
+
+    function renderBooks() {
+      if (currentBooks.length === 0) {
+        bookList.innerHTML = '<div class="status-msg">가격 비교 가능한 도서가 없습니다.</div>';
+        bestDealBanner.style.display = 'none';
+        return;
+      }
+
+      // 최저가 도서 찾기
+      const lowestBook = [...currentBooks].sort((a, b) => getEffectivePrice(a) - getEffectivePrice(b))[0];
+      const lowestPrice = getEffectivePrice(lowestBook);
+
+      // 상단 최저가 요약 배너 렌더링
+      bestDealBanner.style.display = 'flex';
+      bestDealBanner.innerHTML = `
+        <img src="${lowestBook.thumbnail || 'https://via.placeholder.com/70x100?text=No+Img'}" alt="${lowestBook.title}">
+        <div class="best-info">
+          <span class="badge">검색 결과 최저가</span>
+          <h2>${lowestBook.title}</h2>
+          <p>${lowestBook.authors.join(', ') || '저자 미상'} · ${lowestBook.publisher} | <strong>${lowestPrice.toLocaleString()}원</strong> (${getDiscountRate(lowestBook)}% 할인)</p>
+        </div>
+        <a class="best-buy-btn" href="${lowestBook.url}" target="_blank" rel="noopener">최저가 보러가기</a>
+      `;
+
+      // 정렬 적용
+      const sortMode = sortSelect.value;
+      const sorted = [...currentBooks].sort((a, b) => {
+        if (sortMode === 'low') return getEffectivePrice(a) - getEffectivePrice(b);
+        if (sortMode === 'high') return getEffectivePrice(b) - getEffectivePrice(a);
+        return getDiscountRate(b) - getDiscountRate(a);
+      });
+
+      bookList.innerHTML = '';
+      sorted.forEach(book => {
+        const effective = getEffectivePrice(book);
+        const discount = getDiscountRate(book);
+        const isLowest = effective === lowestPrice;
+        const encodedTitle = encodeURIComponent(book.title);
+
+        const card = document.createElement('div');
+        card.className = `book-card ${isLowest ? 'lowest' : ''}`;
+        card.innerHTML = `
+          ${isLowest ? '<span class="badge" style="position:absolute;top:10px;left:10px;">최저가</span>' : ''}
+          <img src="${book.thumbnail || 'https://via.placeholder.com/110x160?text=No+Image'}" alt="${book.title}">
+          <h3>${book.title}</h3>
+          <div class="meta">${book.authors.join(', ') || '저자 미상'} · ${book.publisher}</div>
+          <div class="price-box">
+            <div>
+              ${discount > 0 ? `<span class="origin-price">${book.price.toLocaleString()}원</span><span class="discount-rate">${discount}%</span>` : ''}
+            </div>
+            <div class="sale-price">${effective.toLocaleString()}원</div>
+          </div>
+          <div class="store-links">
+            <a class="primary" href="${book.url}" target="_blank" rel="noopener">다음 책 / 구매 정보</a>
+            <a href="https://search.kyobobook.co.kr/search?keyword=${encodedTitle}" target="_blank" rel="noopener">교보문고</a>
+            <a href="https://www.yes24.com/Product/Search?query=${encodedTitle}" target="_blank" rel="noopener">YES24</a>
+            <a href="https://www.aladin.co.kr/search/wsearchresult.aspx?SearchWord=${encodedTitle}" target="_blank" rel="noopener">알라딘</a>
+            <a href="https://search.shopping.naver.com/book/search?query=${encodedTitle}" target="_blank" rel="noopener">네이버도서</a>
+          </div>
+        `;
+        bookList.appendChild(card);
+      });
+    }
+
+    searchBtn.addEventListener('click', () => searchBooks(searchInput.value));
+    searchInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') searchBooks(searchInput.value);
+    });
+    sortSelect.addEventListener('change', renderBooks);
+
+    // 첫 화면 기본 검색
+    searchBooks('미움받을 용기');
+  </script>
+</body>
+</html>
